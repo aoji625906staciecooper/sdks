@@ -68,14 +68,12 @@ export type OutputTokenStruct = {
   token: PromiseOrValue<string>;
   amount: PromiseOrValue<BigNumberish>;
   recipient: PromiseOrValue<string>;
-  isFeeOutput: PromiseOrValue<boolean>;
 };
 
-export type OutputTokenStructOutput = [string, BigNumber, string, boolean] & {
+export type OutputTokenStructOutput = [string, BigNumber, string] & {
   token: string;
   amount: BigNumber;
   recipient: string;
-  isFeeOutput: boolean;
 };
 
 export type ResolvedOrderStruct = {
@@ -104,7 +102,8 @@ export interface UniswapV3ExecutorInterface extends utils.Interface {
   functions: {
     "claimTokens(address)": FunctionFragment;
     "owner()": FunctionFragment;
-    "reactorCallback(((address,address,uint256,uint256,address,bytes),(address,uint256,uint256),(address,uint256,address,bool)[],bytes,bytes32)[],address,bytes)": FunctionFragment;
+    "reactor()": FunctionFragment;
+    "reactorCallback(((address,address,uint256,uint256,address,bytes),(address,uint256,uint256),(address,uint256,address)[],bytes,bytes32)[],address,bytes)": FunctionFragment;
     "setOwner(address)": FunctionFragment;
     "swapRouter()": FunctionFragment;
   };
@@ -113,6 +112,7 @@ export interface UniswapV3ExecutorInterface extends utils.Interface {
     nameOrSignatureOrTopic:
       | "claimTokens"
       | "owner"
+      | "reactor"
       | "reactorCallback"
       | "setOwner"
       | "swapRouter"
@@ -123,6 +123,7 @@ export interface UniswapV3ExecutorInterface extends utils.Interface {
     values: [PromiseOrValue<string>]
   ): string;
   encodeFunctionData(functionFragment: "owner", values?: undefined): string;
+  encodeFunctionData(functionFragment: "reactor", values?: undefined): string;
   encodeFunctionData(
     functionFragment: "reactorCallback",
     values: [
@@ -145,6 +146,7 @@ export interface UniswapV3ExecutorInterface extends utils.Interface {
     data: BytesLike
   ): Result;
   decodeFunctionResult(functionFragment: "owner", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "reactor", data: BytesLike): Result;
   decodeFunctionResult(
     functionFragment: "reactorCallback",
     data: BytesLike
@@ -204,9 +206,11 @@ export interface UniswapV3Executor extends BaseContract {
 
     owner(overrides?: CallOverrides): Promise<[string]>;
 
+    reactor(overrides?: CallOverrides): Promise<[string]>;
+
     reactorCallback(
       resolvedOrders: ResolvedOrderStruct[],
-      arg1: PromiseOrValue<string>,
+      filler: PromiseOrValue<string>,
       path: PromiseOrValue<BytesLike>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<ContractTransaction>;
@@ -226,9 +230,11 @@ export interface UniswapV3Executor extends BaseContract {
 
   owner(overrides?: CallOverrides): Promise<string>;
 
+  reactor(overrides?: CallOverrides): Promise<string>;
+
   reactorCallback(
     resolvedOrders: ResolvedOrderStruct[],
-    arg1: PromiseOrValue<string>,
+    filler: PromiseOrValue<string>,
     path: PromiseOrValue<BytesLike>,
     overrides?: Overrides & { from?: PromiseOrValue<string> }
   ): Promise<ContractTransaction>;
@@ -248,9 +254,11 @@ export interface UniswapV3Executor extends BaseContract {
 
     owner(overrides?: CallOverrides): Promise<string>;
 
+    reactor(overrides?: CallOverrides): Promise<string>;
+
     reactorCallback(
       resolvedOrders: ResolvedOrderStruct[],
-      arg1: PromiseOrValue<string>,
+      filler: PromiseOrValue<string>,
       path: PromiseOrValue<BytesLike>,
       overrides?: CallOverrides
     ): Promise<void>;
@@ -282,9 +290,11 @@ export interface UniswapV3Executor extends BaseContract {
 
     owner(overrides?: CallOverrides): Promise<BigNumber>;
 
+    reactor(overrides?: CallOverrides): Promise<BigNumber>;
+
     reactorCallback(
       resolvedOrders: ResolvedOrderStruct[],
-      arg1: PromiseOrValue<string>,
+      filler: PromiseOrValue<string>,
       path: PromiseOrValue<BytesLike>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<BigNumber>;
@@ -305,9 +315,11 @@ export interface UniswapV3Executor extends BaseContract {
 
     owner(overrides?: CallOverrides): Promise<PopulatedTransaction>;
 
+    reactor(overrides?: CallOverrides): Promise<PopulatedTransaction>;
+
     reactorCallback(
       resolvedOrders: ResolvedOrderStruct[],
-      arg1: PromiseOrValue<string>,
+      filler: PromiseOrValue<string>,
       path: PromiseOrValue<BytesLike>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<PopulatedTransaction>;
