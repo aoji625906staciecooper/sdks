@@ -8,6 +8,7 @@ import type {
   CallOverrides,
   ContractTransaction,
   Overrides,
+  PayableOverrides,
   PopulatedTransaction,
   Signer,
   utils,
@@ -38,35 +39,31 @@ export type SignedOrderStructOutput = [string, string] & {
 
 export interface DutchLimitOrderReactorInterface extends utils.Interface {
   functions: {
-    "PROTOCOL_FEE_BPS()": FunctionFragment;
-    "claimFees(address)": FunctionFragment;
+    "DIRECT_TAKER_FILL()": FunctionFragment;
     "execute((bytes,bytes),address,bytes)": FunctionFragment;
     "executeBatch((bytes,bytes)[],address,bytes)": FunctionFragment;
-    "feesOwed(address,address)": FunctionFragment;
+    "feeController()": FunctionFragment;
+    "owner()": FunctionFragment;
     "permit2()": FunctionFragment;
-    "protocolFeeRecipient()": FunctionFragment;
-    "setProtocolFeeRecipient(address)": FunctionFragment;
+    "setOwner(address)": FunctionFragment;
+    "setProtocolFeeController(address)": FunctionFragment;
   };
 
   getFunction(
     nameOrSignatureOrTopic:
-      | "PROTOCOL_FEE_BPS"
-      | "claimFees"
+      | "DIRECT_TAKER_FILL"
       | "execute"
       | "executeBatch"
-      | "feesOwed"
+      | "feeController"
+      | "owner"
       | "permit2"
-      | "protocolFeeRecipient"
-      | "setProtocolFeeRecipient"
+      | "setOwner"
+      | "setProtocolFeeController"
   ): FunctionFragment;
 
   encodeFunctionData(
-    functionFragment: "PROTOCOL_FEE_BPS",
+    functionFragment: "DIRECT_TAKER_FILL",
     values?: undefined
-  ): string;
-  encodeFunctionData(
-    functionFragment: "claimFees",
-    values: [PromiseOrValue<string>]
   ): string;
   encodeFunctionData(
     functionFragment: "execute",
@@ -85,45 +82,48 @@ export interface DutchLimitOrderReactorInterface extends utils.Interface {
     ]
   ): string;
   encodeFunctionData(
-    functionFragment: "feesOwed",
-    values: [PromiseOrValue<string>, PromiseOrValue<string>]
-  ): string;
-  encodeFunctionData(functionFragment: "permit2", values?: undefined): string;
-  encodeFunctionData(
-    functionFragment: "protocolFeeRecipient",
+    functionFragment: "feeController",
     values?: undefined
   ): string;
+  encodeFunctionData(functionFragment: "owner", values?: undefined): string;
+  encodeFunctionData(functionFragment: "permit2", values?: undefined): string;
   encodeFunctionData(
-    functionFragment: "setProtocolFeeRecipient",
+    functionFragment: "setOwner",
+    values: [PromiseOrValue<string>]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "setProtocolFeeController",
     values: [PromiseOrValue<string>]
   ): string;
 
   decodeFunctionResult(
-    functionFragment: "PROTOCOL_FEE_BPS",
+    functionFragment: "DIRECT_TAKER_FILL",
     data: BytesLike
   ): Result;
-  decodeFunctionResult(functionFragment: "claimFees", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "execute", data: BytesLike): Result;
   decodeFunctionResult(
     functionFragment: "executeBatch",
     data: BytesLike
   ): Result;
-  decodeFunctionResult(functionFragment: "feesOwed", data: BytesLike): Result;
-  decodeFunctionResult(functionFragment: "permit2", data: BytesLike): Result;
   decodeFunctionResult(
-    functionFragment: "protocolFeeRecipient",
+    functionFragment: "feeController",
     data: BytesLike
   ): Result;
+  decodeFunctionResult(functionFragment: "owner", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "permit2", data: BytesLike): Result;
+  decodeFunctionResult(functionFragment: "setOwner", data: BytesLike): Result;
   decodeFunctionResult(
-    functionFragment: "setProtocolFeeRecipient",
+    functionFragment: "setProtocolFeeController",
     data: BytesLike
   ): Result;
 
   events: {
     "Fill(bytes32,address,address,uint256)": EventFragment;
+    "OwnerUpdated(address,address)": EventFragment;
   };
 
   getEvent(nameOrSignatureOrTopic: "Fill"): EventFragment;
+  getEvent(nameOrSignatureOrTopic: "OwnerUpdated"): EventFragment;
 }
 
 export interface FillEventObject {
@@ -138,6 +138,17 @@ export type FillEvent = TypedEvent<
 >;
 
 export type FillEventFilter = TypedEventFilter<FillEvent>;
+
+export interface OwnerUpdatedEventObject {
+  user: string;
+  newOwner: string;
+}
+export type OwnerUpdatedEvent = TypedEvent<
+  [string, string],
+  OwnerUpdatedEventObject
+>;
+
+export type OwnerUpdatedEventFilter = TypedEventFilter<OwnerUpdatedEvent>;
 
 export interface DutchLimitOrderReactor extends BaseContract {
   connect(signerOrProvider: Signer | Provider | string): this;
@@ -166,86 +177,73 @@ export interface DutchLimitOrderReactor extends BaseContract {
   removeListener: OnEvent<this>;
 
   functions: {
-    PROTOCOL_FEE_BPS(overrides?: CallOverrides): Promise<[BigNumber]>;
-
-    claimFees(
-      token: PromiseOrValue<string>,
-      overrides?: Overrides & { from?: PromiseOrValue<string> }
-    ): Promise<ContractTransaction>;
+    DIRECT_TAKER_FILL(overrides?: CallOverrides): Promise<[string]>;
 
     execute(
       order: SignedOrderStruct,
       fillContract: PromiseOrValue<string>,
       fillData: PromiseOrValue<BytesLike>,
-      overrides?: Overrides & { from?: PromiseOrValue<string> }
+      overrides?: PayableOverrides & { from?: PromiseOrValue<string> }
     ): Promise<ContractTransaction>;
 
     executeBatch(
       orders: SignedOrderStruct[],
       fillContract: PromiseOrValue<string>,
       fillData: PromiseOrValue<BytesLike>,
-      overrides?: Overrides & { from?: PromiseOrValue<string> }
+      overrides?: PayableOverrides & { from?: PromiseOrValue<string> }
     ): Promise<ContractTransaction>;
 
-    feesOwed(
-      arg0: PromiseOrValue<string>,
-      arg1: PromiseOrValue<string>,
-      overrides?: CallOverrides
-    ): Promise<[BigNumber]>;
+    feeController(overrides?: CallOverrides): Promise<[string]>;
+
+    owner(overrides?: CallOverrides): Promise<[string]>;
 
     permit2(overrides?: CallOverrides): Promise<[string]>;
 
-    protocolFeeRecipient(overrides?: CallOverrides): Promise<[string]>;
+    setOwner(
+      newOwner: PromiseOrValue<string>,
+      overrides?: Overrides & { from?: PromiseOrValue<string> }
+    ): Promise<ContractTransaction>;
 
-    setProtocolFeeRecipient(
-      _protocolFeeRecipient: PromiseOrValue<string>,
+    setProtocolFeeController(
+      _feeController: PromiseOrValue<string>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<ContractTransaction>;
   };
 
-  PROTOCOL_FEE_BPS(overrides?: CallOverrides): Promise<BigNumber>;
-
-  claimFees(
-    token: PromiseOrValue<string>,
-    overrides?: Overrides & { from?: PromiseOrValue<string> }
-  ): Promise<ContractTransaction>;
+  DIRECT_TAKER_FILL(overrides?: CallOverrides): Promise<string>;
 
   execute(
     order: SignedOrderStruct,
     fillContract: PromiseOrValue<string>,
     fillData: PromiseOrValue<BytesLike>,
-    overrides?: Overrides & { from?: PromiseOrValue<string> }
+    overrides?: PayableOverrides & { from?: PromiseOrValue<string> }
   ): Promise<ContractTransaction>;
 
   executeBatch(
     orders: SignedOrderStruct[],
     fillContract: PromiseOrValue<string>,
     fillData: PromiseOrValue<BytesLike>,
-    overrides?: Overrides & { from?: PromiseOrValue<string> }
+    overrides?: PayableOverrides & { from?: PromiseOrValue<string> }
   ): Promise<ContractTransaction>;
 
-  feesOwed(
-    arg0: PromiseOrValue<string>,
-    arg1: PromiseOrValue<string>,
-    overrides?: CallOverrides
-  ): Promise<BigNumber>;
+  feeController(overrides?: CallOverrides): Promise<string>;
+
+  owner(overrides?: CallOverrides): Promise<string>;
 
   permit2(overrides?: CallOverrides): Promise<string>;
 
-  protocolFeeRecipient(overrides?: CallOverrides): Promise<string>;
+  setOwner(
+    newOwner: PromiseOrValue<string>,
+    overrides?: Overrides & { from?: PromiseOrValue<string> }
+  ): Promise<ContractTransaction>;
 
-  setProtocolFeeRecipient(
-    _protocolFeeRecipient: PromiseOrValue<string>,
+  setProtocolFeeController(
+    _feeController: PromiseOrValue<string>,
     overrides?: Overrides & { from?: PromiseOrValue<string> }
   ): Promise<ContractTransaction>;
 
   callStatic: {
-    PROTOCOL_FEE_BPS(overrides?: CallOverrides): Promise<BigNumber>;
-
-    claimFees(
-      token: PromiseOrValue<string>,
-      overrides?: CallOverrides
-    ): Promise<void>;
+    DIRECT_TAKER_FILL(overrides?: CallOverrides): Promise<string>;
 
     execute(
       order: SignedOrderStruct,
@@ -261,18 +259,19 @@ export interface DutchLimitOrderReactor extends BaseContract {
       overrides?: CallOverrides
     ): Promise<void>;
 
-    feesOwed(
-      arg0: PromiseOrValue<string>,
-      arg1: PromiseOrValue<string>,
-      overrides?: CallOverrides
-    ): Promise<BigNumber>;
+    feeController(overrides?: CallOverrides): Promise<string>;
+
+    owner(overrides?: CallOverrides): Promise<string>;
 
     permit2(overrides?: CallOverrides): Promise<string>;
 
-    protocolFeeRecipient(overrides?: CallOverrides): Promise<string>;
+    setOwner(
+      newOwner: PromiseOrValue<string>,
+      overrides?: CallOverrides
+    ): Promise<void>;
 
-    setProtocolFeeRecipient(
-      _protocolFeeRecipient: PromiseOrValue<string>,
+    setProtocolFeeController(
+      _feeController: PromiseOrValue<string>,
       overrides?: CallOverrides
     ): Promise<void>;
   };
@@ -290,82 +289,81 @@ export interface DutchLimitOrderReactor extends BaseContract {
       offerer?: PromiseOrValue<string> | null,
       nonce?: null
     ): FillEventFilter;
+
+    "OwnerUpdated(address,address)"(
+      user?: PromiseOrValue<string> | null,
+      newOwner?: PromiseOrValue<string> | null
+    ): OwnerUpdatedEventFilter;
+    OwnerUpdated(
+      user?: PromiseOrValue<string> | null,
+      newOwner?: PromiseOrValue<string> | null
+    ): OwnerUpdatedEventFilter;
   };
 
   estimateGas: {
-    PROTOCOL_FEE_BPS(overrides?: CallOverrides): Promise<BigNumber>;
-
-    claimFees(
-      token: PromiseOrValue<string>,
-      overrides?: Overrides & { from?: PromiseOrValue<string> }
-    ): Promise<BigNumber>;
+    DIRECT_TAKER_FILL(overrides?: CallOverrides): Promise<BigNumber>;
 
     execute(
       order: SignedOrderStruct,
       fillContract: PromiseOrValue<string>,
       fillData: PromiseOrValue<BytesLike>,
-      overrides?: Overrides & { from?: PromiseOrValue<string> }
+      overrides?: PayableOverrides & { from?: PromiseOrValue<string> }
     ): Promise<BigNumber>;
 
     executeBatch(
       orders: SignedOrderStruct[],
       fillContract: PromiseOrValue<string>,
       fillData: PromiseOrValue<BytesLike>,
-      overrides?: Overrides & { from?: PromiseOrValue<string> }
+      overrides?: PayableOverrides & { from?: PromiseOrValue<string> }
     ): Promise<BigNumber>;
 
-    feesOwed(
-      arg0: PromiseOrValue<string>,
-      arg1: PromiseOrValue<string>,
-      overrides?: CallOverrides
-    ): Promise<BigNumber>;
+    feeController(overrides?: CallOverrides): Promise<BigNumber>;
+
+    owner(overrides?: CallOverrides): Promise<BigNumber>;
 
     permit2(overrides?: CallOverrides): Promise<BigNumber>;
 
-    protocolFeeRecipient(overrides?: CallOverrides): Promise<BigNumber>;
+    setOwner(
+      newOwner: PromiseOrValue<string>,
+      overrides?: Overrides & { from?: PromiseOrValue<string> }
+    ): Promise<BigNumber>;
 
-    setProtocolFeeRecipient(
-      _protocolFeeRecipient: PromiseOrValue<string>,
+    setProtocolFeeController(
+      _feeController: PromiseOrValue<string>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<BigNumber>;
   };
 
   populateTransaction: {
-    PROTOCOL_FEE_BPS(overrides?: CallOverrides): Promise<PopulatedTransaction>;
-
-    claimFees(
-      token: PromiseOrValue<string>,
-      overrides?: Overrides & { from?: PromiseOrValue<string> }
-    ): Promise<PopulatedTransaction>;
+    DIRECT_TAKER_FILL(overrides?: CallOverrides): Promise<PopulatedTransaction>;
 
     execute(
       order: SignedOrderStruct,
       fillContract: PromiseOrValue<string>,
       fillData: PromiseOrValue<BytesLike>,
-      overrides?: Overrides & { from?: PromiseOrValue<string> }
+      overrides?: PayableOverrides & { from?: PromiseOrValue<string> }
     ): Promise<PopulatedTransaction>;
 
     executeBatch(
       orders: SignedOrderStruct[],
       fillContract: PromiseOrValue<string>,
       fillData: PromiseOrValue<BytesLike>,
-      overrides?: Overrides & { from?: PromiseOrValue<string> }
+      overrides?: PayableOverrides & { from?: PromiseOrValue<string> }
     ): Promise<PopulatedTransaction>;
 
-    feesOwed(
-      arg0: PromiseOrValue<string>,
-      arg1: PromiseOrValue<string>,
-      overrides?: CallOverrides
-    ): Promise<PopulatedTransaction>;
+    feeController(overrides?: CallOverrides): Promise<PopulatedTransaction>;
+
+    owner(overrides?: CallOverrides): Promise<PopulatedTransaction>;
 
     permit2(overrides?: CallOverrides): Promise<PopulatedTransaction>;
 
-    protocolFeeRecipient(
-      overrides?: CallOverrides
+    setOwner(
+      newOwner: PromiseOrValue<string>,
+      overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<PopulatedTransaction>;
 
-    setProtocolFeeRecipient(
-      _protocolFeeRecipient: PromiseOrValue<string>,
+    setProtocolFeeController(
+      _feeController: PromiseOrValue<string>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<PopulatedTransaction>;
   };
