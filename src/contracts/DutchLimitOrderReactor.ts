@@ -45,8 +45,8 @@ export interface DutchLimitOrderReactorInterface extends utils.Interface {
     "feeController()": FunctionFragment;
     "owner()": FunctionFragment;
     "permit2()": FunctionFragment;
-    "setOwner(address)": FunctionFragment;
     "setProtocolFeeController(address)": FunctionFragment;
+    "transferOwnership(address)": FunctionFragment;
   };
 
   getFunction(
@@ -57,8 +57,8 @@ export interface DutchLimitOrderReactorInterface extends utils.Interface {
       | "feeController"
       | "owner"
       | "permit2"
-      | "setOwner"
       | "setProtocolFeeController"
+      | "transferOwnership"
   ): FunctionFragment;
 
   encodeFunctionData(
@@ -88,11 +88,11 @@ export interface DutchLimitOrderReactorInterface extends utils.Interface {
   encodeFunctionData(functionFragment: "owner", values?: undefined): string;
   encodeFunctionData(functionFragment: "permit2", values?: undefined): string;
   encodeFunctionData(
-    functionFragment: "setOwner",
+    functionFragment: "setProtocolFeeController",
     values: [PromiseOrValue<string>]
   ): string;
   encodeFunctionData(
-    functionFragment: "setProtocolFeeController",
+    functionFragment: "transferOwnership",
     values: [PromiseOrValue<string>]
   ): string;
 
@@ -111,19 +111,24 @@ export interface DutchLimitOrderReactorInterface extends utils.Interface {
   ): Result;
   decodeFunctionResult(functionFragment: "owner", data: BytesLike): Result;
   decodeFunctionResult(functionFragment: "permit2", data: BytesLike): Result;
-  decodeFunctionResult(functionFragment: "setOwner", data: BytesLike): Result;
   decodeFunctionResult(
     functionFragment: "setProtocolFeeController",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "transferOwnership",
     data: BytesLike
   ): Result;
 
   events: {
     "Fill(bytes32,address,address,uint256)": EventFragment;
-    "OwnerUpdated(address,address)": EventFragment;
+    "OwnershipTransferred(address,address)": EventFragment;
+    "ProtocolFeeControllerSet(address,address)": EventFragment;
   };
 
   getEvent(nameOrSignatureOrTopic: "Fill"): EventFragment;
-  getEvent(nameOrSignatureOrTopic: "OwnerUpdated"): EventFragment;
+  getEvent(nameOrSignatureOrTopic: "OwnershipTransferred"): EventFragment;
+  getEvent(nameOrSignatureOrTopic: "ProtocolFeeControllerSet"): EventFragment;
 }
 
 export interface FillEventObject {
@@ -139,16 +144,29 @@ export type FillEvent = TypedEvent<
 
 export type FillEventFilter = TypedEventFilter<FillEvent>;
 
-export interface OwnerUpdatedEventObject {
+export interface OwnershipTransferredEventObject {
   user: string;
   newOwner: string;
 }
-export type OwnerUpdatedEvent = TypedEvent<
+export type OwnershipTransferredEvent = TypedEvent<
   [string, string],
-  OwnerUpdatedEventObject
+  OwnershipTransferredEventObject
 >;
 
-export type OwnerUpdatedEventFilter = TypedEventFilter<OwnerUpdatedEvent>;
+export type OwnershipTransferredEventFilter =
+  TypedEventFilter<OwnershipTransferredEvent>;
+
+export interface ProtocolFeeControllerSetEventObject {
+  oldFeeController: string;
+  newFeeController: string;
+}
+export type ProtocolFeeControllerSetEvent = TypedEvent<
+  [string, string],
+  ProtocolFeeControllerSetEventObject
+>;
+
+export type ProtocolFeeControllerSetEventFilter =
+  TypedEventFilter<ProtocolFeeControllerSetEvent>;
 
 export interface DutchLimitOrderReactor extends BaseContract {
   connect(signerOrProvider: Signer | Provider | string): this;
@@ -199,13 +217,13 @@ export interface DutchLimitOrderReactor extends BaseContract {
 
     permit2(overrides?: CallOverrides): Promise<[string]>;
 
-    setOwner(
-      newOwner: PromiseOrValue<string>,
+    setProtocolFeeController(
+      _newFeeController: PromiseOrValue<string>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<ContractTransaction>;
 
-    setProtocolFeeController(
-      _feeController: PromiseOrValue<string>,
+    transferOwnership(
+      newOwner: PromiseOrValue<string>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<ContractTransaction>;
   };
@@ -232,13 +250,13 @@ export interface DutchLimitOrderReactor extends BaseContract {
 
   permit2(overrides?: CallOverrides): Promise<string>;
 
-  setOwner(
-    newOwner: PromiseOrValue<string>,
+  setProtocolFeeController(
+    _newFeeController: PromiseOrValue<string>,
     overrides?: Overrides & { from?: PromiseOrValue<string> }
   ): Promise<ContractTransaction>;
 
-  setProtocolFeeController(
-    _feeController: PromiseOrValue<string>,
+  transferOwnership(
+    newOwner: PromiseOrValue<string>,
     overrides?: Overrides & { from?: PromiseOrValue<string> }
   ): Promise<ContractTransaction>;
 
@@ -265,13 +283,13 @@ export interface DutchLimitOrderReactor extends BaseContract {
 
     permit2(overrides?: CallOverrides): Promise<string>;
 
-    setOwner(
-      newOwner: PromiseOrValue<string>,
+    setProtocolFeeController(
+      _newFeeController: PromiseOrValue<string>,
       overrides?: CallOverrides
     ): Promise<void>;
 
-    setProtocolFeeController(
-      _feeController: PromiseOrValue<string>,
+    transferOwnership(
+      newOwner: PromiseOrValue<string>,
       overrides?: CallOverrides
     ): Promise<void>;
   };
@@ -290,14 +308,23 @@ export interface DutchLimitOrderReactor extends BaseContract {
       nonce?: null
     ): FillEventFilter;
 
-    "OwnerUpdated(address,address)"(
+    "OwnershipTransferred(address,address)"(
       user?: PromiseOrValue<string> | null,
       newOwner?: PromiseOrValue<string> | null
-    ): OwnerUpdatedEventFilter;
-    OwnerUpdated(
+    ): OwnershipTransferredEventFilter;
+    OwnershipTransferred(
       user?: PromiseOrValue<string> | null,
       newOwner?: PromiseOrValue<string> | null
-    ): OwnerUpdatedEventFilter;
+    ): OwnershipTransferredEventFilter;
+
+    "ProtocolFeeControllerSet(address,address)"(
+      oldFeeController?: null,
+      newFeeController?: null
+    ): ProtocolFeeControllerSetEventFilter;
+    ProtocolFeeControllerSet(
+      oldFeeController?: null,
+      newFeeController?: null
+    ): ProtocolFeeControllerSetEventFilter;
   };
 
   estimateGas: {
@@ -323,13 +350,13 @@ export interface DutchLimitOrderReactor extends BaseContract {
 
     permit2(overrides?: CallOverrides): Promise<BigNumber>;
 
-    setOwner(
-      newOwner: PromiseOrValue<string>,
+    setProtocolFeeController(
+      _newFeeController: PromiseOrValue<string>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<BigNumber>;
 
-    setProtocolFeeController(
-      _feeController: PromiseOrValue<string>,
+    transferOwnership(
+      newOwner: PromiseOrValue<string>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<BigNumber>;
   };
@@ -357,13 +384,13 @@ export interface DutchLimitOrderReactor extends BaseContract {
 
     permit2(overrides?: CallOverrides): Promise<PopulatedTransaction>;
 
-    setOwner(
-      newOwner: PromiseOrValue<string>,
+    setProtocolFeeController(
+      _newFeeController: PromiseOrValue<string>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<PopulatedTransaction>;
 
-    setProtocolFeeController(
-      _feeController: PromiseOrValue<string>,
+    transferOwnership(
+      newOwner: PromiseOrValue<string>,
       overrides?: Overrides & { from?: PromiseOrValue<string> }
     ): Promise<PopulatedTransaction>;
   };
