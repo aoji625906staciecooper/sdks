@@ -31,3 +31,5 @@ Run forge integration tests
 forge install
 yarn test:forge
 ```
+
+<!-- Auto-update: 2025-10-11T11:56:07.346771 -->
